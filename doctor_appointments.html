@@ -1,0 +1,213 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Doctor Appointments</title>
+
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <style>
+        body {
+            background:#0f172a;
+        }
+
+        .card {
+            border-radius: 15px;
+        }
+
+        .card:hover {
+            transform: scale(1.01);
+            transition: 0.2s;
+        }
+
+        table tr:hover {
+            background:#334155 !important;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container-fluid">
+    <div class="row">
+
+        <!-- ✅ SIDEBAR (MATCHED UI) -->
+        <div class="col-md-2 p-0">
+            <div class="bg-dark text-white vh-100 p-4">
+
+                <h3 class="mb-4">Doctor Panel</h3>
+
+                <a href="{% url 'doctor_dashboard' %}" class="d-block text-white mb-3 text-decoration-none">
+                    <i class="fa-solid fa-house me-2"></i> Dashboard
+                </a>
+
+                <a href="{% url 'doctor_patients' %}" class="d-block text-white mb-3 text-decoration-none">
+                    <i class="fa-solid fa-hospital-user me-2"></i> My Patients
+                </a>
+
+                <a href="{% url 'doctor_appointments' %}" class="d-block text-white mb-3 text-decoration-none">
+                    <i class="fa-solid fa-calendar-check me-2"></i> Appointments
+                </a>
+
+                <a href="{% url 'logout' %}" class="d-block text-danger mt-5 text-decoration-none">
+                    <i class="fa-solid fa-right-from-bracket me-2"></i> Logout
+                </a>
+
+            </div>
+        </div>
+
+        <!-- ✅ MAIN -->
+        <div class="col-md-10 p-4" style="min-height:100vh;">
+
+            <h2 class="text-white mb-4">
+                <i class="fa-solid fa-calendar-check me-2"></i> My Appointments
+            </h2>
+
+            <!-- 🔔 UPCOMING -->
+            {% if upcoming %}
+            <div class="alert alert-warning">
+                <i class="fa-solid fa-bell me-2"></i>
+                Next Appointment: <b>{{ upcoming.patient.first_name }}</b> at {{ upcoming.appointment_time }}
+            </div>
+            {% endif %}
+
+            <!-- 📊 STATS -->
+            <div class="row mb-4">
+
+                <div class="col-md-4">
+                    <div class="card p-3 bg-primary text-white shadow">
+                        <h6><i class="fa-solid fa-calendar-day me-2"></i>Today's Appointments</h6>
+                        <h3>{{ today_count }}</h3>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- 🔍 SEARCH -->
+            <div class="card p-3 mb-3" style="background:#1e293b;">
+                <form method="GET" class="d-flex">
+                    <input type="text" name="q" class="form-control me-2"
+                           placeholder="Search patient..."
+                           value="{{ request.GET.q }}">
+                    <button class="btn btn-primary">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                    </button>
+                </form>
+            </div>
+
+            <!-- 📌 FILTER -->
+            <div class="card p-3 mb-3" style="background:#1e293b;">
+                <form method="GET">
+                    <select name="status" onchange="this.form.submit()" class="form-select">
+                        <option value="">All Status</option>
+                        <option value="pending">Pending</option>
+                        <option value="approved">Approved</option>
+                        <option value="completed">Completed</option>
+                        <option value="cancelled">Cancelled</option>
+                    </select>
+                </form>
+            </div>
+
+            <!-- 📋 TABLE -->
+            <div class="card p-4" style="background:#1e293b;">
+                <table class="table table-dark table-hover align-middle">
+
+                    <thead>
+                        <tr>
+                            <th>Patient</th>
+                            <th>Date</th>
+                            <th>Time</th>
+                            <th>Status</th>
+                            <th>Notes</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for appt in appointments %}
+                        <tr class="{% if appt.patient.userprofile.patient_status == 'emergency' %}table-danger{% endif %}">
+
+                            <td>
+                                <i class="fa-solid fa-user me-2 text-info"></i>
+                                {{ appt.patient.first_name }}
+                            </td>
+
+                            <td>{{ appt.appointment_date }}</td>
+                            <td>{{ appt.appointment_time }}</td>
+
+                            <!-- STATUS -->
+                            <td>
+                                {% if appt.status == 'approved' %}
+                                    <span class="badge bg-success">Approved</span>
+                                {% elif appt.status == 'pending' %}
+                                    <span class="badge bg-warning text-dark">Pending</span>
+                                {% elif appt.status == 'completed' %}
+                                    <span class="badge bg-info">Completed</span>
+                                {% elif appt.status == 'cancelled' %}
+                                    <span class="badge bg-danger">Cancelled</span>
+                                {% endif %}
+                            </td>
+
+                            <!-- NOTES -->
+                            <td>
+                                <form method="POST" action="{% url 'add_appointment_note' appt.id %}">
+                                    {% csrf_token %}
+                                    <input type="text" name="note"
+                                           class="form-control form-control-sm"
+                                           placeholder="Add note...">
+                                    <button class="btn btn-sm btn-primary mt-1 w-100">
+                                        Save
+                                    </button>
+                                </form>
+
+                                {% if appt.notes %}
+                                    <small class="text-info d-block mt-1">
+                                        {{ appt.notes }}
+                                    </small>
+                                {% endif %}
+                            </td>
+
+                            <!-- ACTIONS -->
+                            <td>
+                                <a href="{% url 'approve_appointment' appt.id %}"
+                                   class="btn btn-success btn-sm mb-1 w-100">
+                                   ✔ Approve
+                                </a>
+
+                                <a href="{% url 'complete_appointment' appt.id %}"
+                                   class="btn btn-primary btn-sm mb-1 w-100">
+                                   ✔ Complete
+                                </a>
+
+                                <a href="{% url 'reject_appointment' appt.id %}"
+                                   class="btn btn-danger btn-sm w-100">
+                                   ✖ Cancel
+                                </a>
+                            </td>
+
+                        </tr>
+
+                        {% empty %}
+                        <tr>
+                            <td colspan="6" class="text-center">
+                                No appointments available
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+
+                </table>
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
+</body>
+</html>

@@ -1,0 +1,41 @@
+<h2>Doctor Schedules</h2>
+
+<a href="{% url 'add_schedule' %}" class="btn btn-primary mb-3">+ Add Schedule</a>
+
+<div class="card p-3" style="background:#1e293b;">
+<table class="table table-dark table-hover">
+    <thead>
+        <tr>
+            <th>Doctor</th>
+            <th>Day</th>
+            <th>Shift</th>
+            <th>Slot Duration</th>
+            <th>Max Patients</th>
+            <th>Status</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        {% for s in schedules %}
+        <tr>
+            <td>{{ s.doctor.first_name }}</td>
+            <td>{{ s.get_day_display }}</td>
+            <td>{{ s.shift_start }} - {{ s.shift_end }}</td>
+            <td>{{ s.slot_duration }} mins</td>
+            <td>{{ s.max_patients }}</td>
+            <td>
+                {% if s.is_active %}
+                    <span class="badge bg-success">Active</span>
+                {% else %}
+                    <span class="badge bg-danger">Inactive</span>
+                {% endif %}
+            </td>
+        </tr>
+        {% empty %}
+        <tr>
+            <td colspan="6" class="text-center">No schedules added</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>

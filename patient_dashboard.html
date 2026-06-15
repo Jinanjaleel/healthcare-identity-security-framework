@@ -1,0 +1,233 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Patient Dashboard</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <style>
+        body {
+            background:#0f172a;
+            color:white;
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            height: 100vh;
+            width: 240px;
+            background: #020617;
+            padding: 25px;
+        }
+
+        .sidebar a {
+            display: block;
+            color: #cbd5e1;
+            margin-bottom: 15px;
+            text-decoration: none;
+            transition: 0.3s;
+        }
+
+        .sidebar a:hover {
+            color: #38bdf8;
+            transform: translateX(5px);
+        }
+
+        .active-link {
+            color: #facc15 !important;
+            font-weight: bold;
+        }
+
+        /* MAIN */
+        .main-content {
+            margin-left: 260px;
+            padding: 30px;
+        }
+
+        /* CARDS */
+        .card {
+            border-radius: 15px;
+            transition: 0.3s;
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+        }
+
+        .section-card {
+            background:#1e293b;
+            border-radius: 15px;
+        }
+
+        .badge-custom {
+            padding: 6px 10px;
+            font-size: 12px;
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- ✅ SIDEBAR -->
+<div class="sidebar">
+    <h3 class="mb-4">Patient Panel</h3>
+
+    <a href="{% url 'patient_dashboard' %}" class="active-link">
+        <i class="fa-solid fa-house me-2"></i> Dashboard
+    </a>
+
+    <a href="{% url 'patient_appointments' %}">
+        <i class="fa-solid fa-calendar-check me-2"></i> Appointments
+    </a>
+
+    <a href="{% url 'patient_my_doctors' %}">
+        <i class="fa-solid fa-user-doctor me-2"></i> My Doctors
+    </a>
+
+    <a href="{% url 'patient_medical_records' %}">
+        <i class="fa-solid fa-file-medical me-2"></i> Medical Records
+    </a>
+
+    <a href="{% url 'logout' %}" class="text-danger mt-5">
+        <i class="fa-solid fa-right-from-bracket me-2"></i> Logout
+    </a>
+</div>
+
+<!-- ✅ MAIN -->
+<div class="main-content">
+
+    <h2 class="mb-4">
+        <i class="fa-solid fa-hand-wave me-2"></i>
+        Welcome, {{ request.user.first_name }}
+    </h2>
+
+    <!-- 🚨 EMERGENCY ALERT -->
+    {% if profile.patient_status == 'emergency' %}
+    <div class="alert alert-danger text-center">
+        🚨 Emergency Mode Activated! Help is on the way.
+    </div>
+    {% endif %}
+
+    <!-- 📊 STATS -->
+    <div class="row mb-4">
+
+        <div class="col-md-4">
+            <div class="card bg-dark text-white p-4 text-center shadow">
+                <h6><i class="fa-solid fa-calendar-day me-2"></i>Upcoming</h6>
+                <h2>{{ upcoming }}</h2>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card bg-primary text-white p-4 text-center shadow">
+                <h6><i class="fa-solid fa-user-doctor me-2"></i>Doctors</h6>
+                <h2>{{ doctors }}</h2>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card bg-success text-white p-4 text-center shadow">
+                <h6><i class="fa-solid fa-heart-pulse me-2"></i>Status</h6>
+                <h2>{{ profile.patient_status|title }}</h2>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- 🩺 HEALTH -->
+    <div class="section-card p-4 mb-4 shadow">
+        <h4 class="mb-3">
+            <i class="fa-solid fa-stethoscope me-2"></i> Health Summary
+        </h4>
+
+        <div class="row">
+            <div class="col-md-4">Height: <strong>{{ profile.height }} cm</strong></div>
+            <div class="col-md-4">Weight: <strong>{{ profile.weight }} kg</strong></div>
+            <div class="col-md-4">BMI: <strong>{{ profile.bmi|default:"-" }}</strong></div>
+        </div>
+
+        <div class="mt-3">
+            Health:
+            {% if profile.bmi_status == 'Normal' %}
+                <span class="badge bg-success badge-custom">Healthy</span>
+            {% elif profile.bmi_status == 'Overweight' %}
+                <span class="badge bg-warning text-dark badge-custom">Risk</span>
+            {% elif profile.bmi_status == 'Obese' %}
+                <span class="badge bg-danger badge-custom">Critical</span>
+            {% else %}
+                <span class="badge bg-secondary badge-custom">Check</span>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- 🧾 ACTIVITY -->
+    <div class="section-card p-4 mb-4 shadow">
+        <h4 class="mb-3">
+            <i class="fa-solid fa-clock-rotate-left me-2"></i> Recent Activity
+        </h4>
+
+        {% if activities %}
+            {% for act in activities %}
+                <div class="mb-2">
+                    <i class="fa-solid fa-circle-dot text-info me-2"></i>
+                    {{ act.action }}
+                    <small class="text-muted">
+                        ({{ act.created_at|date:"M d, H:i" }})
+                    </small>
+                </div>
+            {% endfor %}
+        {% else %}
+            <p class="text-muted">No activity yet</p>
+        {% endif %}
+    </div>
+
+    <!-- 🚨 SOS -->
+    <div class="text-center">
+
+        {% if profile.patient_status == 'emergency' %}
+
+            <form method="POST" action="{% url 'cancel_sos' %}">
+                {% csrf_token %}
+                <button class="btn btn-success btn-lg">
+                    <i class="fa-solid fa-check me-2"></i>
+                    Cancel Emergency
+                </button>
+            </form>
+
+        {% else %}
+
+            <form method="POST" action="{% url 'trigger_sos' %}">
+                {% csrf_token %}
+                <button class="btn btn-danger btn-lg">
+                    <i class="fa-solid fa-triangle-exclamation me-2"></i>
+                    Emergency SOS
+                </button>
+            </form>
+
+        {% endif %}
+
+    </div>
+
+</div>
+
+<!-- 🚨 ALERT -->
+<script>
+{% if profile.patient_status == 'emergency' %}
+    alert("🚨 EMERGENCY ACTIVATED! Help is on the way!");
+{% endif %}
+</script>
+
+<!-- 🔄 AUTO REFRESH -->
+<script>
+setInterval(function(){
+    location.reload();
+}, 10000);
+</script>
+
+</body>
+</html>
